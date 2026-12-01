@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#47745B">
+<title>小農出貨助手</title>
+<style>
+:root{--green:#47745b;--green2:#eaf2ec;--ink:#26352c;--muted:#718078;--line:#dce5de;--bg:#f4f7f4;--white:#fff;--warn:#fff4df}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;line-height:1.5}
+header{background:var(--green);color:#fff;padding:22px 18px 20px}
+header .wrap,main{max-width:760px;margin:auto}
+h1{font-size:23px;margin:0 0 4px;font-weight:750}
+header p{margin:0;color:#e7f0e9;font-size:13px}
+main{padding:16px 13px 36px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(30,60,40,.035)}
+h2{font-size:17px;margin:0 0 12px}
+.hint{font-size:12px;color:var(--muted);margin:-5px 0 12px}
+label{display:block;font-size:13px;font-weight:650;margin:11px 0 5px}
+textarea,input,select{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid #cbd8ce;border-radius:10px;padding:11px 12px;outline:none}
+textarea:focus,input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(71,116,91,.12)}
+textarea{resize:vertical;min-height:150px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.full{grid-column:1/-1}
+.field-note{font-size:11px;color:var(--muted);margin-top:4px}
+button{border:0;border-radius:11px;padding:12px 15px;font-size:14px;font-weight:700;cursor:pointer}
+.primary{background:var(--green);color:#fff;width:100%;margin-top:12px}
+.secondary{background:var(--green2);color:var(--green)}
+.ghost{background:#f0f3f0;color:#46564b}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{flex:1;min-width:125px}
+.status{font-size:12px;color:var(--muted);margin-top:9px;min-height:18px}
+.pill{display:inline-block;background:var(--green2);color:var(--green);font-size:11px;font-weight:700;border-radius:20px;padding:3px 8px;margin-left:5px}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.copy-one{padding:7px 10px;font-size:12px;white-space:nowrap}
+.address-box{background:#f7faf7;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.address-box strong{font-size:12px;color:var(--green)}
+.small{font-size:12px;color:var(--muted)}
+.notice{background:var(--warn);border-radius:10px;padding:10px 12px;font-size:12px;color:#76551d;margin-top:10px}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:4px 16px 24px}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.full{grid-column:auto}.card{padding:14px}header{padding:19px 16px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>小農出貨助手</h1>
+  <p>貼上 LINE 訂單，自動整理收件資料｜手機、平板、電腦皆可使用</p>
+</div></header>
+<main>
+  <section class="card">
+    <h2>① 貼上 LINE 訂單</h2>
+    <p class="hint">複製客戶訊息後貼在下方，再按「辨識訂單」。</p>
+    <textarea id="raw" placeholder="例如：&#10;王小姐訂購兩箱芭樂&#10;收件人：王小美&#10;電話：0912345678&#10;地址：台中市西屯區文心路二段100號&#10;備註：送達前請先電話聯絡&#10;希望星期五下午送達"></textarea>
+    <button class="secondary" id="pasteBtn" style="width:100%;margin-top:10px;padding:14px">📋 從剪貼簿貼上並辨識</button>
+    <button class="primary" id="parseBtn">辨識訂單資料</button>
+    <div class="status" id="parseStatus" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <div class="section-title"><h2>② 收件資料確認</h2><span class="pill">可自行修改</span></div>
+    <p class="hint">辨識結果不確定時，請以 LINE 原文為準並手動修正。</p>
+    <div class="grid">
+      <div><label for="name">收件人姓名</label><input id="name" autocomplete="name" placeholder="例如：王小美"></div>
+      <div><label for="phone">電話／手機</label><input id="phone" inputmode="tel" autocomplete="tel" placeholder="例如：0912345678"></div>
+      <div class="full"><label for="city">地址第一段：縣市</label><input id="city" placeholder="例如：台中市"></div>
+      <div class="full"><label for="district">地址第二段：鄉鎮市區</label><input id="district" placeholder="例如：西屯區"></div>
+      <div class="full"><label for="address3">地址第三段：其餘地址</label><input id="address3" placeholder="例如：文心路二段100號"></div>
+      <div class="full"><label for="addressOriginal">LINE 原始完整地址（核對用）</label><input id="addressOriginal" placeholder="保留原始地址，方便比對"></div>
+      <div class="full"><label for="time">希望配送時間</label><input id="time" placeholder="例如：12/5 下午、星期五上午、晚上前送達"></div>
+      <div class="full"><label for="note">備註</label><textarea id="note" style="min-height:76px" placeholder="例如：管理室代收、送達前先打電話"></textarea></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section-title"><h2>③ 訂單輔助資料</h2><span class="small">非必要，可留白</span></div>
+    <div class="grid">
+      <div><label for="items">品項／內容物</label><input id="items" placeholder="例如：芭樂兩箱"></div>
+      <div><label for="pieces">件數</label><input id="pieces" inputmode="numeric" placeholder="例如：2"></div>
+      <div><label for="amount">金額（元）</label><input id="amount" inputmode="decimal" placeholder="例如：1200"></div>
+      <div><label for="payment">付款方式</label><select id="payment"><option value="">未提及／待確認</option><option>預收款</option><option>貨到付款</option></select></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>④ 複製資料</h2>
+    <p class="hint">A 版先提供整理與複製；B 版可再依宅配通登入後的實際欄位，開發自動填入。</p>
+    <div class="actions">
+      <button class="secondary" id="copyAll">複製全部資料</button>
+      <button class="ghost" id="copyAddress">複製三段地址</button>
+    </div>
+    <div class="actions">
+      <button class="ghost" id="copyFive">複製五個核心欄位</button>
+      <button class="ghost" id="clearBtn">清空，處理下一筆</button>
+    </div>
+    <div class="status" id="copyStatus" aria-live="polite"></div>
+    <div class="notice">提醒：本工具目前只協助辨識及整理資料，不會連線宅配通，也不會替你送出訂單。地址請在宅配通系統完成原生地址檢核後再送出。</div>
+  </section>
+  <footer>資料只在目前開啟的瀏覽器頁面處理；重新整理或關閉頁面可能會清空，請勿在共用設備留下客戶個資。</footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const cityList = ["臺北市","新北市","桃園市","臺中市","臺南市","高雄市","基隆市","新竹市","嘉義市","新竹縣","苗栗縣","彰化縣","南投縣","雲林縣","嘉義縣","屏東縣","宜蘭縣","花蓮縣","臺東縣","澎湖縣","金門縣","連江縣","台北市","台中市","台南市"];
+const districtSuffix = /(區|鄉|鎮|市)/;
+function clean(s){return (s||"").replace(/[，,。；;]/g," ").replace(/\s+/g," ").trim();}
+function firstMatch(text, patterns){for(const p of patterns){const m=text.match(p);if(m&&m[1])return clean(m[1]);}return "";}
+function parseAddress(text){
+  let s=clean(text).replace(/^(地址|收件地址|寄送地址)\s*[:：]?\s*/,"");
+  const city=cityList.sort((a,b)=>b.length-a.length).find(c=>s.includes(c))||"";
+  if(!city)return {city:"",district:"",rest:"",original:s};
+  let after=s.slice(s.indexOf(city)+city.length).trim();
+  const dm=after.match(/^([\u4e00-\u9fff]{1,6}(?:區|鄉|鎮|市))/);
+  const district=dm?dm[1]:"";
+  const rest=after.slice(district.length).trim();
+  return {city,district,rest,original:s};
+}
+function parseOrder(){
+ const t=$("raw").value.trim();
+ if(!t){$("parseStatus").textContent="請先貼上 LINE 訂單內容。";return;}
+ const lines=t.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+ const name=firstMatch(t,[/(?:收件人|收貨人|姓名|先生|小姐)\s*[:：]\s*([^\n，,]+)/,/(?:寄給|收件)\s*([^\s，,]{2,5})/]);
+ const phone=firstMatch(t,[/(?:手機|電話|聯絡電話|聯絡手機|TEL)\s*[:：]?\s*((?:09\d{8}|0\d{1,2}[- ]?\d{6,8}))/i,/(09\d{8})/,/(0\d{1,2}[- ]?\d{6,8})/]);
+ let addressLine=firstMatch(t,[/(?:收件地址|地址|寄送地址)\s*[:：]\s*([^\n]+)/]);
+ if(!addressLine){
+   addressLine=lines.find(l=>cityList.some(c=>l.includes(c)))||"";
+ }
+ if(addressLine){
+   const a=parseAddress(addressLine);
+   $("city").value=a.city;$("district").value=a.district;$("address3").value=a.rest;$("addressOriginal").value=a.original;
+ }
+ let nm=name;
+ if(!nm){
+  const bad=/^(收件|電話|手機|地址|備註|品項|訂購|商品|金額|合計|付款|你好|您好|謝謝|麻煩|請問|星期|今天|明天|後天)/;
+  const ok=s=>s&&/^[\u4e00-\u9fff]{2,4}$/.test(s)&&!bad.test(s)&&!cityList.includes(s);
+  let m=t.match(/(?:收件人|收貨人|姓名|收件)\s*[:：]?\s*([\u4e00-\u9fff]{2,4})/);
+  if(m&&ok(m[1]))nm=m[1];
+  if(!nm){m=t.match(/([\u4e00-\u9fff]{2,4})[\s\t　,，]*(?:09\d{8}|0\d{1,2}[- ]?\d{6,8})/);if(m&&ok(m[1]))nm=m[1];}
+  if(!nm){m=t.match(/(?:09\d{8}|0\d{1,2}[- ]?\d{6,8})[\s\t　,，]*([\u4e00-\u9fff]{2,4})(?![\u4e00-\u9fff]*[縣市區鄉鎮路街])/);if(m&&ok(m[1]))nm=m[1];}
+  if(!nm){for(const part of t.split(/[\n\t]+/).map(x=>x.trim())){if(ok(part)){nm=part;break;}}}
+  if(!nm){t.match(/([一-鿿](?:先生|小姐|女士|太太))/);if(m)nm=m[1];}
+ }
+ if(nm)$("name").value=nm;
+ if(nm)["address3","addressOriginal"].forEach(id=>{$(id).value=$(id).value.split(nm).join(" ").replace(/\s+/g," ").trim();});
+ if(phone)["address3","addressOriginal"].forEach(id=>{$(id).value=$(id).value.split(phone).join(" ").replace(/\s+/g," ").trim();});
+ if(phone)$("phone").value=phone.replace(/[ -]/g,"");
+ const time=firstMatch(t,[/(?:希望送達|配送時間|送達時間|收件時間|指定時間|到貨時間)\s*[:：]?\s*([^\n]+)/,/(星期[一二三四五六日天].{0,12}(?:上午|下午|晚上)?)/,/(今天|明天|後天).{0,8}(上午|下午|晚上|前)?/]);
+ if(time)$("time").value=time;
+ const note=firstMatch(t,[/(?:備註|注意事項|配送備註|其他需求)\s*[:：]\s*([^\n]+)/]);
+ if(note)$("note").value=note;
+ const items=firstMatch(t,[/(?:品項|商品|訂購|訂單內容)\s*[:：]\s*([^\n]+)/]);
+ if(items)$("items").value=items;
+ const pieces=firstMatch(t,[/(?:件數|箱數|幾件)\s*[:：]?\s*(\d+\s*(?:件|箱|包)?)/]);
+ if(pieces)$("pieces").value=pieces;
+ const amount=firstMatch(t,[/(?:應收金額|總金額|金額|合計)\s*[:：]?\s*[$＄]?\s*([\d,]+)/]);
+ if(amount)$("amount").value=amount.replace(/,/g,"");
+ if(/貨到付款|代收貨款|到付/.test(t))$("payment").value="貨到付款";
+ else if(/已匯款|已付款|預收款|已轉帳|匯款完成/.test(t))$("payment").value="預收款";
+ $("parseStatus").textContent="已完成初步辨識。請逐欄核對，尤其姓名及地址；未辨識到的欄位請手動補上。";
+}
+function values(){
+ return {
+ "收件人姓名":$("name").value.trim(),
+ "電話／手機":$("phone").value.trim(),
+ "地址第一段（縣市）":$("city").value.trim(),
+ "地址第二段（鄉鎮市區）":$("district").value.trim(),
+ "地址第三段（其餘地址）":$("address3").value.trim(),
+ "原始地址":$("addressOriginal").value.trim(),
+ "希望配送時間":$("time").value.trim(),
+ "備註":$("note").value.trim(),
+ "品項／內容物":$("items").value.trim(),
+ "件數":$("pieces").value.trim(),
+ "金額":$("amount").value.trim(),
+ "付款方式":$("payment").value
+ };
+}
+async function copyText(text){
+ try{
+  if(navigator.clipboard && window.isSecureContext){await navigator.clipboard.writeText(text);}
+  else{
+   const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();const ok=document.execCommand("copy");ta.remove();if(!ok)throw new Error("copy failed");
+  }
+  $("copyStatus").textContent="已複製，可以切換到宅配通貼上。";
+ }catch(e){$("copyStatus").textContent="瀏覽器未允許直接複製，請長按下方欄位文字選取複製，或使用瀏覽器分享／剪貼簿權限。";}
+}
+$("parseBtn").addEventListener("click",parseOrder);
+$("pasteBtn").addEventListener("click",async()=>{
+ let txt="";
+ try{txt=await navigator.clipboard.readText();}catch(e){
+  txt=prompt("請在此長按貼上 LINE 訂單內容，再按確定：")||"";
+ }
+ if(txt){$("raw").value=txt;parseOrder();}
+});
+$("raw").addEventListener("paste",()=>setTimeout(parseOrder,50));
+$("copyAll").addEventListener("click",()=>{const v=values();copyText(Object.entries(v).map(([k,x])=>k+"："+x).join("\n"));});
+$("copyFive").addEventListener("click",()=>{const v=values();copyText([v["收件人姓名"],v["電話／手機"],v["地址第一段（縣市）"],v["地址第二段（鄉鎮市區）"],v["地址第三段（其餘地址）"],v["備註"],v["希望配送時間"]].join("\t"));});
+$("copyAddress").addEventListener("click",()=>{const v=values();copyText([v["地址第一段（縣市）"],v["地址第二段（鄉鎮市區）"],v["地址第三段（其餘地址）"]].join("\t"));});
+$("clearBtn").addEventListener("click",()=>{if(!confirm("確定清空目前訂單資料？"))return;document.querySelectorAll("input,textarea").forEach(el=>el.value="");$("payment").value="";$("parseStatus").textContent="";$("copyStatus").textContent="";});
+</script>
+</body>
+</html>
